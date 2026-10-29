@@ -40,12 +40,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${outfit.variable} ${ovo.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {/* <ClerkProvider> */}
           <Header />
           <Toaster position='top-center' />
           {children}
           <Footer />
-        {/* </ClerkProvider> */}
       </body>
     </html>
   );

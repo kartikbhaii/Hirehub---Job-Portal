@@ -17,35 +17,35 @@ const signupPage = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
-async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+    async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
+        e.preventDefault();
 
-    if (!role) {
-        toast.error("Please select a role");
-        return;
+        if (!role) {
+            toast.error("Please select a role");
+            return;
+        }
+
+        setLoading(true);
+
+        try {
+            await axios.post("/api/auth/signup", {
+                name,
+                email,
+                password,
+                role,
+            });
+
+            toast.success("Account created successfully!");
+            setTimeout(() => router.push("/login"), 1500);
+        } catch (error: any) {
+            toast.error(
+                "Signup failed: " +
+                (error.response?.data?.message || error.message)
+            );
+        } finally {
+            setLoading(false);
+        }
     }
-
-    setLoading(true);
-
-    try {
-        await axios.post("/api/auth/signup", {
-            name,
-            email,
-            password,
-            role,
-        });
-
-        toast.success("Account created successfully!");
-        setTimeout(() => router.push("/login"), 1500);
-    } catch (error: any) {
-        toast.error(
-            "Signup failed: " +
-            (error.response?.data?.message || error.message)
-        );
-    } finally {
-        setLoading(false);
-    }
-}
 
 
     return (
