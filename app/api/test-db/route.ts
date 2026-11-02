@@ -1,9 +1,9 @@
 
-import { connect } from "@/app/lib/mongodb";
+import { connectDB } from "@/app/lib/mongodb";
 
 export async function GET() {
   try {
-    await connect();
+    await connectDB();
 
     return Response.json({
       success: true,

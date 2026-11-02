@@ -38,6 +38,7 @@ export default function Home() {
                 className="w-auto h-auto"
               />
               <input
+                name="q"
                 type="text"
                 placeholder="Job title or Keywords"
                 className="ml-2 h-12 w-[80%] text-lg text-gray-600 outline-none"

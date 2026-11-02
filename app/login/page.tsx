@@ -32,8 +32,12 @@ const LoginPage = () => {
       );
 
       router.refresh();
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || "Login failed");
+    } catch (error) {
+      toast.error(
+        axios.isAxiosError(error)
+          ? error.response?.data?.message || "Login failed"
+          : "Login failed"
+      );
     } finally {
       setLoading(false);
     }
@@ -91,7 +95,7 @@ const LoginPage = () => {
             </button>
 
             <p className="text-gray-700">
-              Don't have an account?{" "}
+              Don&apos;t have an account?{" "}
               <Link href="/signup" className="text-blue-600 hover:underline">
                 Sign up
               </Link>

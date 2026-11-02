@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import axios from 'axios'
 import { toast } from "react-hot-toast";
 
-const signupPage = () => {
+const SignupPage = () => {
 
     const router = useRouter();
     const [name, setName] = useState('');
@@ -15,13 +15,16 @@ const signupPage = () => {
     const [password, setPassword] = useState('');
     const [role, setRole] = useState<'student' | 'recruiter' | null>(null);
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
 
     async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
 
         if (!role) {
             toast.error("Please select a role");
+            return;
+        }
+        if (password.length < 8) {
+            toast.error("Password must be at least 8 characters");
             return;
         }
 
@@ -37,10 +40,11 @@ const signupPage = () => {
 
             toast.success("Account created successfully!");
             setTimeout(() => router.push("/login"), 1500);
-        } catch (error: any) {
+        } catch (error) {
             toast.error(
-                "Signup failed: " +
-                (error.response?.data?.message || error.message)
+                axios.isAxiosError(error)
+                    ? error.response?.data?.message || "Signup failed"
+                    : "Signup failed"
             );
         } finally {
             setLoading(false);
@@ -65,6 +69,7 @@ const signupPage = () => {
                             className='w-[90%] h-10 outline-none'
                             value={name}
                             onChange={(e) => setName(e.target.value)}
+                            minLength={2}
                             required />
                     </div>
 
@@ -91,6 +96,7 @@ const signupPage = () => {
                             className='w-[90%] h-10 outline-none'
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
+                            minLength={8}
                             required />
                     </div>
 
@@ -121,12 +127,6 @@ const signupPage = () => {
                         </button>
                     </div>
 
-                    {error && (
-                        <p role="alert" className="text-red-600 text-sm text-center mt-3">
-                            {error}
-                        </p>
-                    )}
-
                     <button
                         type="submit"
                         disabled={loading}
@@ -148,4 +148,4 @@ const signupPage = () => {
     )
 }
 
-export default signupPage;
+export default SignupPage;

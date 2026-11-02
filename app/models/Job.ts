@@ -5,6 +5,11 @@ const jobSchema = new mongoose.Schema({
     title: { type: String, required: true },
     company: { type: String, required: true },
     location: { type: String, required: true },
+    jobType: {
+        type: String,
+        enum: ["Full-time", "Part-time", "Contract", "Internship"],
+        default: "Full-time",
+    },
     salary: { type: String, required: true },
     description: { type: String, required: true },
     requirements: [{ type: String }],
@@ -18,4 +23,3 @@ const jobSchema = new mongoose.Schema({
 )
 
 export default mongoose.models.Job || mongoose.model("Job", jobSchema);
-

@@ -2,32 +2,56 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import axios from "axios";
 import SearchBar from "../components/SearchBar";
 import Link from "next/link";
 import Image from "next/image";
+import toast from "react-hot-toast";
 
 interface Job {
   _id: string;
   title: string;
   company: string;
   location: string;
+  jobType: string;
   salary: string;
   description: string;
   requirements: string[];
 }
 
-const Jobs = () => {
+const JobsContent = () => {
+  const searchParams = useSearchParams();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState(searchParams.get("q") || "");
+  const [location, setLocation] = useState(searchParams.get("location") || "");
+  const [jobType, setJobType] = useState(searchParams.get("jobType") || "");
 
   useEffect(() => {
+    const controller = new AbortController();
     axios
-      .get<Job[]>("/api/jobs")
+      .get<Job[]>("/api/jobs", {
+        params: {
+          q: query || undefined,
+          location: location || undefined,
+          jobType: jobType || undefined,
+        },
+        signal: controller.signal,
+      })
       .then(({ data }) => setJobs(data))
-      .catch((error) => console.error("Failed to load jobs:", error))
-      .finally(() => setLoading(false));
-  }, []);
+      .catch((error) => {
+        if (!axios.isCancel(error)) {
+          toast.error(error.response?.data?.message || "Failed to load jobs");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [query, location, jobType]);
 
   return (
     <main className="min-h-screen bg-[#EFF5F9]">
@@ -42,7 +66,23 @@ const Jobs = () => {
         </section>
 
         <section>
-          <SearchBar />
+          <SearchBar
+            query={query}
+            location={location}
+            jobType={jobType}
+            onQueryChange={(value) => {
+              setLoading(true);
+              setQuery(value);
+            }}
+            onLocationChange={(value) => {
+              setLoading(true);
+              setLocation(value);
+            }}
+            onJobTypeChange={(value) => {
+              setLoading(true);
+              setJobType(value);
+            }}
+          />
         </section>
 
         <section className="mt-10">
@@ -56,7 +96,7 @@ const Jobs = () => {
             jobs.map((job) => (
               <div
                 key={job._id}
-                className="bg-white text-gray-500 m-6 p-4 rounded"
+                className="m-6 rounded bg-white p-4 text-gray-500"
               >
                 <div className="flex justify-between items-center">
                   <div className="w-3/12">
@@ -84,6 +124,9 @@ const Jobs = () => {
                       className="-mr-4"
                     />
                     <p>{job.salary}</p>
+                    <p className="rounded-full bg-blue-50 px-3 py-1 text-sm text-blue-700">
+                      {job.jobType || "Full-time"}
+                    </p>
 
                     <Link
                       href={`/jobs/${job._id}`}
@@ -102,4 +145,10 @@ const Jobs = () => {
   );
 };
 
-export default Jobs;
+export default function Jobs() {
+  return (
+    <Suspense fallback={<main className="min-h-screen bg-[#EFF5F9] p-10 text-center">Loading jobs...</main>}>
+      <JobsContent />
+    </Suspense>
+  );
+}

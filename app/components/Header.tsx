@@ -10,19 +10,27 @@ import { usePathname } from "next/navigation";
 const Header = () => {
   const pathName = usePathname();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [role, setRole] = useState<"student" | "recruiter" | null>(null);
   const router = useRouter();
 
   useEffect(() => {
     axios
-      .get("/api/auth/me")
-      .then(() => setIsLoggedIn(true))
-      .catch(() => setIsLoggedIn(false));
+      .get<{ role: "student" | "recruiter" }>("/api/auth/me")
+      .then(({ data }) => {
+        setIsLoggedIn(true);
+        setRole(data.role);
+      })
+      .catch(() => {
+        setIsLoggedIn(false);
+        setRole(null);
+      });
   }, [pathName])
 
   const handleLogout = async () => {
   try {
     await axios.post("/api/auth/logout");
     setIsLoggedIn(false);
+    setRole(null);
     toast.success("Logout successful!");
     router.push("/");
     router.refresh();
@@ -74,12 +82,22 @@ const Header = () => {
               </Link>
             </>
           ) : (
-            <button
-              onClick={handleLogout}
-              className="cursor-pointer bg-blue-800 hover:bg-blue-900 p-1.5 px-4 rounded-lg text-white"
-            >
-              Logout
-            </button>
+            <>
+              {role && (
+                <Link
+                  href={role === "student" ? "/dashboard/student" : "/dashboard/recruiter"}
+                  className="text-[#454545] hover:text-blue-800"
+                >
+                  Dashboard
+                </Link>
+              )}
+              <button
+                onClick={handleLogout}
+                className="cursor-pointer bg-blue-800 hover:bg-blue-900 p-1.5 px-4 rounded-lg text-white"
+              >
+                Logout
+              </button>
+            </>
           )}
         </div>
     </header>
