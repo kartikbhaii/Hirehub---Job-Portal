@@ -97,9 +97,7 @@ const JobDetails = () => {
           <div className="flex items-center gap-3 mt-4 text-gray-500">
             <Image src="/location.png" alt="Location" width={15} height={15} />
             <p>{job.location}</p>
-            <p className="rounded-full bg-blue-50 px-3 py-1 text-sm text-blue-700">
-              {job.jobType || "Full-time"}
-            </p>
+            
             <Image src="/money.png" alt="Salary" width={15} height={15} />
             <p>{job.salary}</p>
           </div>

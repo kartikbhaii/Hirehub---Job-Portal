@@ -8,7 +8,7 @@ import { connectDB } from "@/app/lib/mongodb";
 
 export async function POST(req: Request) {
   try {
-    // 1. Verify login
+    // 1. this will check logged in or not.
     const cookieStore = await cookies();
     const token = cookieStore.get("token")?.value;
 
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2. Get and validate the PDF
+    // 2. getting pdf file.
     const formData = await req.formData();
     const file = formData.get("resume");
 
@@ -88,7 +88,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // 3. Upload to Cloudinary
+    // 3. now im uloading pdf to cloudinary.
     const result = await new Promise<{
       secure_url: string;
       public_id: string;
@@ -116,7 +116,7 @@ export async function POST(req: Request) {
         .end(buffer);
     });
 
-    // 4. Save resume details in MongoDB
+    // 4. saving resume in mongodb.
     user.resumeUrl = result.secure_url;
     user.resumePublicId = result.public_id;
     await user.save();

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -60,27 +59,15 @@ const JobsContent = () => {
           <h1 className="text-4xl font-semibold text-[#39393c]">
             Explore Jobs
           </h1>
-          <p className="text-gray-500">
-            Find your next opportunity today
-          </p>
+          <p className="text-gray-500">Find your next opportunity today</p>
         </section>
 
         <section>
           <SearchBar
             query={query}
-            location={location}
-            jobType={jobType}
             onQueryChange={(value) => {
               setLoading(true);
               setQuery(value);
-            }}
-            onLocationChange={(value) => {
-              setLoading(true);
-              setLocation(value);
-            }}
-            onJobTypeChange={(value) => {
-              setLoading(true);
-              setJobType(value);
             }}
           />
         </section>
@@ -89,9 +76,7 @@ const JobsContent = () => {
           {loading ? (
             <p className="text-center text-gray-500">Loading jobs...</p>
           ) : jobs.length === 0 ? (
-            <p className="text-center text-gray-500">
-              No jobs available yet.
-            </p>
+            <p className="text-center text-gray-500">No jobs available yet.</p>
           ) : (
             jobs.map((job) => (
               <div
@@ -124,9 +109,6 @@ const JobsContent = () => {
                       className="-mr-4"
                     />
                     <p>{job.salary}</p>
-                    <p className="rounded-full bg-blue-50 px-3 py-1 text-sm text-blue-700">
-                      {job.jobType || "Full-time"}
-                    </p>
 
                     <Link
                       href={`/jobs/${job._id}`}
@@ -147,7 +129,13 @@ const JobsContent = () => {
 
 export default function Jobs() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-[#EFF5F9] p-10 text-center">Loading jobs...</main>}>
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#EFF5F9] p-10 text-center">
+          Loading jobs...
+        </main>
+      }
+    >
       <JobsContent />
     </Suspense>
   );
