@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import {
@@ -40,6 +40,9 @@ export default function MyProfile() {
   const [editing, setEditing] = useState(false);
   const [skillsInput, setSkillsInput] = useState("");
   const [uploadingResume, setUploadingResume] = useState(false);
+  const [resumeError, setResumeError] = useState("");
+  const [resumeStatus, setResumeStatus] = useState("");
+  const resumeInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     axios
@@ -60,7 +63,7 @@ export default function MyProfile() {
   };
 
   const saveProfile = async () => {
-    if (!profile) return;
+    if (!profile || saving || uploadingResume) return;
 
     try {
       setSaving(true);
@@ -94,7 +97,19 @@ export default function MyProfile() {
   const uploadResume = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const fileInput = event.currentTarget;
     const file = fileInput.files?.[0];
-    if (!file) return;
+    fileInput.value = "";
+    if (!file || saving || uploadingResume) return;
+
+    setResumeError("");
+    setResumeStatus("");
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
+      setResumeError("Choose a PDF file.");
+      return;
+    }
+    if (file.size === 0 || file.size > 5 * 1024 * 1024) {
+      setResumeError("Choose a non-empty PDF no larger than 5 MB.");
+      return;
+    }
 
     const formData = new FormData();
     formData.append("resume", file);
@@ -105,16 +120,15 @@ export default function MyProfile() {
       setProfile((current) =>
         current ? { ...current, resumeUrl: data.resumeUrl } : current,
       );
-      toast.success("Resume uploaded successfully");
+      setResumeStatus("Resume uploaded successfully.");
     } catch (error) {
-      toast.error(
+      setResumeError(
         axios.isAxiosError(error)
           ? error.response?.data?.message || "Failed to upload resume"
           : "Failed to upload resume",
       );
     } finally {
       setUploadingResume(false);
-      fileInput.value = "";
     }
   };
 
@@ -134,7 +148,7 @@ export default function MyProfile() {
   return (
     <main className="min-h-screen bg-[#EFF5F9] px-4 py-10">
       <div className="mx-auto max-w-3xl space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-3xl font-semibold text-gray-800">My Profile</h1>
             <p className="mt-1 text-sm text-gray-500">
@@ -144,7 +158,7 @@ export default function MyProfile() {
 
           <button
             onClick={() => (editing ? saveProfile() : setEditing(true))}
-            disabled={saving}
+            disabled={saving || uploadingResume}
             className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-60"
           >
             {editing ? <Save size={17} /> : <Pencil size={17} />}
@@ -432,20 +446,36 @@ export default function MyProfile() {
             <p className="text-sm text-gray-500">No resume uploaded yet.</p>
           )}
 
-          <label className="inline-flex cursor-pointer items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
-            {uploadingResume
-              ? "Uploading..."
-              : profile.resumeUrl
-                ? "Replace resume"
-                : "Upload PDF resume"}
+          <div>
             <input
+              ref={resumeInput}
               type="file"
               accept=".pdf,application/pdf"
               onChange={uploadResume}
-              disabled={uploadingResume}
+              disabled={saving || uploadingResume}
+              hidden
             />
-          </label>
-          <p className="text-xs text-gray-400">PDF only, maximum 5 MB.</p>
+            <button
+              type="button"
+              onClick={() => resumeInput.current?.click()}
+              disabled={saving || uploadingResume}
+              aria-describedby="resume-upload-help"
+              className="inline-flex cursor-pointer items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {uploadingResume
+                ? "Uploading..."
+                : profile.resumeUrl
+                  ? "Replace resume"
+                  : "Upload PDF resume"}
+            </button>
+          </div>
+          <p id="resume-upload-help" className="text-xs text-gray-600">
+            PDF only, maximum 5 MB.
+          </p>
+          <div role="status" className="text-sm text-gray-700">
+            {uploadingResume ? "Uploading resume." : resumeStatus}
+          </div>
+          {resumeError && <p role="alert" className="text-sm text-red-700">{resumeError}</p>}
         </section>
       </div>
     </main>

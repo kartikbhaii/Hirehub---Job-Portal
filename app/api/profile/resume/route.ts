@@ -53,8 +53,8 @@ export async function POST(req: Request) {
     }
 
     // 2. getting pdf file.
-    const formData = await req.formData();
-    const file = formData.get("resume");
+    const formData = await req.formData().catch(() => null);
+    const file = formData?.get("resume");
 
     if (!(file instanceof File)) {
       return NextResponse.json(
@@ -63,7 +63,7 @@ export async function POST(req: Request) {
       );
     }
 
-    if (file.type !== "application/pdf" || !file.name.toLowerCase().endsWith(".pdf")) {
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
       return NextResponse.json(
         { message: "Only PDF files are allowed" },
         { status: 400 }
@@ -74,7 +74,7 @@ export async function POST(req: Request) {
 
     if (file.size === 0 || file.size > MAX_SIZE) {
       return NextResponse.json(
-        { message: "PDF must be smaller than 5 MB" },
+        { message: "Choose a non-empty PDF no larger than 5 MB." },
         { status: 400 }
       );
     }
