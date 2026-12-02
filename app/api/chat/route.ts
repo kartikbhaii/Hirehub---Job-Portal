@@ -14,7 +14,10 @@ type JobResult = {
   jobType?: string;
 };
 
-async function getGeminiKeyword(message: string, apiKey: string) {
+const jobTypes = ["", "Internship", "Full-time", "Part-time", "Contract"];
+const internshipPattern = /\b(?:interns?|internships?|intrnships?)\b/i;
+
+async function getGeminiFilters(message: string, apiKey: string) {
   const { data } = await axios.post<GeminiResponse>(
     "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",
     {
@@ -26,9 +29,21 @@ with these fields: intent, keyword, location, and jobType.
 - Set intent to "search" for job requests, including short queries like
   "React", "SDE 2", or "internship". Set it to "clarify" for greetings
   and unrelated messages.
-- Understand English, Hindi, and Hinglish, including Hindi written in
-  Latin script. Interpret phrases like "dikhao", "chahiye", "sirf",
-  "bas", and "Pune mein" in context.
+- Accept job search requests in any language or script. Use the entire
+  message to infer meaning, including when it mixes languages or uses
+  phonetic spelling in Latin script. This includes Hindi, Hinglish,
+  Tamil, Tamil-English, Kannada, Kannada-English, Telugu, and
+  Telugu-English.
+- Normalize filters to terms likely to appear in English job listings.
+  Translate generic job titles and transliterate locations where needed.
+  Preserve company names, technology names, acronyms, and role levels.
+  Use the exact English jobType values below.
+- Examples: "Pune la React internship venum" means keyword React,
+  location Pune, jobType Internship. "Bengaluru alli part time jobs
+  torisi" means location Bengaluru, jobType Part-time, no keyword.
+  "Hyderabad lo Python jobs chupinchu" means keyword Python and
+  location Hyderabad, no jobType. "internships mattum kaattu" means
+  jobType Internship, no keyword or location.
 - Put the main role, skill, or company in keyword. Correct clear typos
   such as "reatjs" → "React" and "pyhton" → "Python". Preserve meaningful
   seniority such as the "2" in "SDE 2". Keep "SDE" broad if the user
@@ -50,8 +65,13 @@ with these fields: intent, keyword, location, and jobType.
         responseMimeType: "application/json",
         responseSchema: {
           type: "OBJECT",
-          properties: { keyword: { type: "STRING" } },
-          required: ["keyword"],
+          properties: {
+            intent: { type: "STRING", enum: ["search", "clarify"] },
+            keyword: { type: "STRING" },
+            location: { type: "STRING" },
+            jobType: { type: "STRING" },
+          },
+          required: ["intent", "keyword", "location", "jobType"],
         },
       },
     },
@@ -63,10 +83,20 @@ with these fields: intent, keyword, location, and jobType.
     .map((part) => part.text)
     .join("");
   const result = JSON.parse(text || "null");
-  if (typeof result?.keyword !== "string" || result.keyword.length > 80) {
-    throw new Error("Invalid Gemini keyword");
+  if (
+    !["search", "clarify"].includes(result?.intent) ||
+    typeof result.keyword !== "string" || result.keyword.length > 80 ||
+    typeof result.location !== "string" || result.location.length > 80 ||
+    !jobTypes.includes(result.jobType)
+  ) {
+    throw new Error("Invalid Gemini search filters");
   }
-  return result.keyword.trim();
+  if (result.intent === "clarify") return { keyword: "", location: "", jobType: "" };
+  return {
+    keyword: result.keyword.trim(),
+    location: result.location.trim(),
+    jobType: result.jobType as string,
+  };
 }
 
 function getSearchKeyword(message: string) {
@@ -91,10 +121,21 @@ export async function POST(req: Request) {
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
-  let keyword = getSearchKeyword(message);
-  if (apiKey) {
+  const isInternshipSearch = internshipPattern.test(message);
+  const internshipQuery = isInternshipSearch ? message
+    .replace(internshipPattern, " ")
+    .replace(/\b(?:bhai|bro|mujhe|mere|liye|bta|bata(?:o)?|dikha(?:o)?|kya|kaunse|kaun|kaun-si|available|hai|hain|h|chahiye|sirf|bas|sab(?:hi)?|milenge|mattum|kaattu|kaatunga|venum|maatra|torisi|beku|maatrame|chupinchu|kavali|please|only|are|there|the|of|any|all)\b/gi, " ")
+    .replace(/(?:सिर्फ|केवल|दिखाओ|दिखाइए|சொல்லுங்கள்|மட்டும்|காட்டு|ಮಾತ್ರ|ತೋರಿಸಿ|మాత్రమే|చూపించు)/gu, " ")
+    .trim() : "";
+  let filters = {
+    keyword: getSearchKeyword(isInternshipSearch ? internshipQuery : message),
+    location: "",
+    jobType: isInternshipSearch ? "Internship" : "",
+  };
+  const listAllInternships = isInternshipSearch && !filters.keyword;
+  if (apiKey && !listAllInternships) {
     try {
-      keyword = await getGeminiKeyword(message, apiKey);
+      filters = await getGeminiFilters(message, apiKey);
     } catch (error) {
       const reason = axios.isAxiosError(error) ? error.response?.status ?? error.code : "invalid response";
       console.warn("Gemini keyword extraction failed. Using HireHub search.", reason);
@@ -102,12 +143,15 @@ export async function POST(req: Request) {
   }
 
   try {
-    if (!keyword) {
+    const { keyword, location, jobType } = filters;
+    if (!keyword && !location && !jobType) {
       return NextResponse.json({ message: "Hey there! What kind of job are you looking for or what skills or technologies do you have?", jobs: [] });
     }
 
     const searchUrl = new URL("/api/jobs", req.url);
-    searchUrl.searchParams.set("q", keyword);
+    if (keyword) searchUrl.searchParams.set("q", keyword);
+    if (location) searchUrl.searchParams.set("location", location);
+    if (jobType) searchUrl.searchParams.set("jobType", jobType);
     const jobsResponse = await getJobs(new Request(searchUrl));
     if (!jobsResponse.ok) {
       return NextResponse.json({ message: "HireHub couldn’t load the job listings." }, { status: 502 });
@@ -115,8 +159,10 @@ export async function POST(req: Request) {
 
     const jobs: JobResult[] = await jobsResponse.json();
     return NextResponse.json({
-      message: jobs.length ? `Here are the HireHub listings I found for "${keyword}".` : `I couldn’t find any HireHub listings for "${keyword}".`,
-      jobs: jobs.slice(0, 5).map(({ _id, title, company, location, jobType }) => ({
+      message: jobType === "Internship" && !keyword && !location
+        ? (jobs.length ? `I found ${jobs.length} available internship${jobs.length === 1 ? "" : "s"} on HireHub.` : "There are no internship listings on HireHub right now.")
+        : jobs.length ? "Here are the HireHub listings I found." : "I couldn't find any HireHub listings matching your search.",
+      jobs: (jobType === "Internship" ? jobs : jobs.slice(0, 5)).map(({ _id, title, company, location, jobType }) => ({
         _id, title, company, location, jobType,
       })),
     });
