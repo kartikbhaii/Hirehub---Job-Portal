@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import toast from "react-hot-toast";
+import JobChat from "./JobChat";
 import { usePathname } from "next/navigation";
 
 const Header = () => {
@@ -40,21 +41,21 @@ const Header = () => {
 };
 
   return (
-    <header className="w-full p-6 border-b border-gray-300 flex justify-around gap-30">
-        <div className="flex items-center">
+    <header className="grid w-full grid-cols-[auto_1fr] items-center gap-x-2 gap-y-3 border-b border-gray-300 px-4 py-3 lg:flex lg:justify-between lg:gap-6 lg:p-6">
+        <div className="contents lg:flex lg:items-center">
           <Link href="/">
             <Image
               src="/logo-hirehub.png"
               alt="HireHub-logo"
               width={150}
               height={50}
-              className="w-32 h-auto"
+              className="h-auto w-20 sm:w-32"
               loading="eager"
             />
           </Link>
 
-          <nav>
-            <ul className="flex ml-8 gap-6 text-[#525252]">
+          <nav className="col-span-2 row-start-2 lg:ml-8">
+            <ul className="flex justify-center gap-6 text-[#525252]">
               <li className="hover:text-blue-800">
                 <Link href="/">Home</Link>
               </li>
@@ -68,7 +69,7 @@ const Header = () => {
           </nav>
         </div>
 
-        <div className="flex gap-4 text-[#454545] items-center">
+        <div className="col-start-2 row-start-1 flex items-center justify-end gap-2 text-sm text-[#454545] sm:gap-4 sm:text-base">
           {!isLoggedIn ? (
             <>
               <Link href="/login" className="cursor-pointer text-[#454545] p-1.5 hover:text-blue-800">
@@ -99,6 +100,7 @@ const Header = () => {
               </button>
             </>
           )}
+          <JobChat />
         </div>
     </header>
   );

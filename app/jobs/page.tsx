@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import axios from "axios";
 import SearchBar from "../components/SearchBar";
 import Link from "next/link";
-import Image from "next/image";
+import { ArrowRight, Banknote, MapPin } from "lucide-react";
 import toast from "react-hot-toast";
 
 interface Job {
@@ -72,53 +72,52 @@ const JobsContent = () => {
           />
         </section>
 
-        <section className="mt-10">
+        <section className="mx-auto mt-8 max-w-6xl space-y-3 pb-10">
           {loading ? (
             <p className="text-center text-gray-500">Loading jobs...</p>
           ) : jobs.length === 0 ? (
             <p className="text-center text-gray-500">No jobs available yet.</p>
           ) : (
             jobs.map((job) => (
-              <div
+              <article
                 key={job._id}
-                className="m-6 rounded bg-white p-4 text-gray-500"
+                className="grid items-center gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] lg:gap-6"
               >
-                <div className="flex justify-between items-center">
-                  <div className="w-3/12">
-                    <h2 className="font-semibold text-[#155DFC]">
-                      {job.title}
-                    </h2>
-                    <p className="text-md">{job.company}</p>
+                <div className="min-w-0">
+                  <h2 className="wrap-break-word text-lg leading-snug font-semibold text-slate-900">
+                    {job.title}
+                  </h2>
+                  <p className="mt-1 wrap-break-word text-sm text-slate-600">
+                    {job.company}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-700 sm:col-start-1 sm:row-start-2 lg:col-start-2 lg:row-start-1 lg:grid lg:grid-cols-2">
+                  <div className="inline-flex min-w-0 items-start gap-2">
+                    <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-slate-500" />
+                    <p className="min-w-0 wrap-break-word">
+                      <span className="sr-only">Location: </span>
+                      {job.location}
+                    </p>
                   </div>
 
-                  <div className="flex justify-between items-center gap-6 w-7/12 text-gray-600">
-                    <Image
-                      src="/location.png"
-                      alt="Location"
-                      width={15}
-                      height={15}
-                      className="-mr-4"
-                    />
-                    <p>{job.location}</p>
-
-                    <Image
-                      src="/money.png"
-                      alt="Salary"
-                      width={15}
-                      height={15}
-                      className="-mr-4"
-                    />
-                    <p>{job.salary}</p>
-
-                    <Link
-                      href={`/jobs/${job._id}`}
-                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded cursor-pointer"
-                    >
-                      View Details
-                    </Link>
+                  <div className="inline-flex min-w-0 items-start gap-2">
+                    <Banknote aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-slate-500" />
+                    <p className="min-w-0 wrap-break-word">
+                      <span className="sr-only">Salary: </span>
+                      {job.salary}
+                    </p>
                   </div>
                 </div>
-              </div>
+
+                <Link
+                  href={`/jobs/${job._id}`}
+                  className="inline-flex w-fit items-center gap-2 rounded-lg bg-blue-50 px-3.5 py-2 text-sm font-medium whitespace-nowrap text-blue-700 transition-colors hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:col-start-2 sm:row-span-2 sm:row-start-1 lg:col-start-3 lg:row-span-1"
+                >
+                  View Details
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+              </article>
             ))
           )}
         </section>
