@@ -249,7 +249,7 @@ export default function RecruiterDashboard() {
                                 <p key={`${experience.company}-${index}`}>Experience: {experience.position} at {experience.company} ({experience.duration})</p>
                               ))}
                               {application.studentId.resumeUrl ? (
-                                <a href={application.studentId.resumeUrl} target="_blank" rel="noopener noreferrer" className="inline-block pt-1 font-medium text-blue-600 hover:underline">View resume</a>
+                                <a href={`/api/profile/resume?application=${application._id}`} target="_blank" rel="noopener noreferrer" className="inline-block pt-1 font-medium text-blue-600 hover:underline">View resume</a>
                               ) : <p>No resume uploaded.</p>}
                             </div>
                           </details>

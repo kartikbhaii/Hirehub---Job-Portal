@@ -435,7 +435,7 @@ export default function MyProfile() {
 
           {profile.resumeUrl ? (
             <a
-              href={profile.resumeUrl}
+              href="/api/profile/resume"
               target="_blank"
               rel="noopener noreferrer"
               className="text-sm font-medium text-blue-600 hover:underline"
